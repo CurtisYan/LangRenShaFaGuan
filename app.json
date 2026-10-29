@@ -8,7 +8,8 @@
     "pages/board-detail/board-detail",
     "pages/role-list/role-list",
     "pages/role-detail/role-detail",
-    "pages/custom-board/custom-board"
+    "pages/custom-board/custom-board",
+    "pages/about/about"
   ],
   "window": {
     "navigationBarTitleText": "面杀法官助手",

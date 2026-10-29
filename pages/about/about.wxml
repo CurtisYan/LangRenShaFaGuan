@@ -1,0 +1,15 @@
+<view class="page about-page">
+  <view class="about-hero">
+    <view class="eyebrow">关于与支持</view>
+    <view class="title">面杀法官助手</view>
+    <view wx:if="{{version}}" class="about-version">版本 {{version}}</view>
+    <view class="about-intro">线下狼人杀法官工具，提供板子配置、流程引导与对局记录。</view>
+  </view>
+  <view class="feedback-entry surface-card tap-surface" bindtap="copyFeedbackLink" hover-class="feedback-pressed" aria-role="button" aria-label="意见反馈，复制反馈链接">
+    <view class="feedback-copy"><view class="feedback-title">意见反馈</view><view class="feedback-note">问题反馈与功能建议</view></view>
+    <text class="feedback-enter">›</text>
+  </view>
+  <view wx:if="{{canUseReward}}" class="about-support">
+    <reward theme="transparent" width="100" />
+  </view>
+</view>

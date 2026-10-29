@@ -8,3 +8,5 @@
 .library-title { color: var(--color-ink); font-size: 34rpx; font-weight: 600; letter-spacing: -.02em; }
 .library-enter { color: var(--color-accent); font-size: 42rpx; font-weight: 300; line-height: 1; }
 .role-library .library-enter { color: var(--color-god); }
+.about-entry { min-height: 88rpx; margin: 30rpx auto 0; padding: 16rpx 24rpx; font-size: 25rpx; font-weight: 400; }
+.about-enter { margin-left: 14rpx; color: var(--color-ink-muted); font-size: 32rpx; }
