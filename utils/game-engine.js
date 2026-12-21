@@ -81,8 +81,16 @@ function actionValue(game, actionId) { ensureGameState(game); return game.night.
 
 function getNightSequence(game, board) {
   if (game.day === 1 && board.firstNightSequence) {
-    const state = normalizeIdentityAssignment(game, board)
-    return state ? state.firstNightSequence : board.firstNightSequence
+    if (!game.firstNightSequence) {
+      const savedSequence = game.identityAssignment && game.identityAssignment.firstNightSequence
+      const boardSequence = board.firstNightSequence
+      // 旧存档没有整局的首夜顺序，保留当时位于首项的魔镜少女登记。
+      const legacySequence = boardSequence.indexOf('mirrorGirlSignal') > 0
+        ? ['mirrorGirlSignal', ...boardSequence.filter(actionId => actionId !== 'mirrorGirlSignal')]
+        : boardSequence
+      game.firstNightSequence = (savedSequence || legacySequence).slice()
+    }
+    return game.firstNightSequence
   }
   return (board.nightSequence || []).filter(id => {
     if (!board.firstNightSequence) return true
@@ -144,6 +152,7 @@ function makeGame(board, seatRoles, options = {}) {
     boardId: board.id,
     boardName: board.name,
     ...(board.id === 'custom' ? { boardConfig: JSON.parse(JSON.stringify(board)) } : {}),
+    ...(board.firstNightSequence ? { firstNightSequence: board.firstNightSequence.slice() } : {}),
     identityAssignmentTiming,
     identityAssignment: identitiesKnown ? null : { complete: false, roleCounts: { ...board.roleCounts }, actionIndex: 0, selectedSeatNumbers: [] },
     status: 'playing',
@@ -181,15 +190,6 @@ function normalizeIdentityAssignment(game, board) {
   if (!state.roleCounts) state.roleCounts = { ...board.roleCounts }
   if (!Number.isInteger(state.actionIndex)) state.actionIndex = 0
   if (!Array.isArray(state.selectedSeatNumbers)) state.selectedSeatNumbers = []
-  if (board.firstNightSequence && !state.firstNightSequence) {
-    const sequence = board.firstNightSequence
-    const signalIndex = sequence.indexOf('mirrorGirlSignal')
-    const alreadyStarted = state.actionIndex > 0 || state.selectedSeatNumbers.length > 0
-    // 旧版镜隐迷踪引导进度按旧顺序保存，继续使用原来的首夜顺序。
-    state.firstNightSequence = alreadyStarted && signalIndex > 0
-      ? ['mirrorGirlSignal', ...sequence.filter(actionId => actionId !== 'mirrorGirlSignal')]
-      : sequence.slice()
-  }
   return state
 }
 

@@ -12,6 +12,35 @@ function wolfKingFresh() { return engine.makeGame(getBoard('wolfKingMagician12')
 function boardRoles(boardId) {
   return Object.entries(getBoard(boardId).roleCounts).flatMap(([roleId, count]) => Array(count).fill(roleId))
 }
+for (const boardId of ['mirrorMystery10', 'mirrorMystery12']) {
+  const board = getBoard(boardId)
+  const legacySequence = ['mirrorGirlSignal', ...board.firstNightSequence.filter(id => id !== 'mirrorGirlSignal')]
+
+  const game = engine.makeGame(board, boardRoles(boardId))
+  const wolfTarget = game.seats.find(seat => seat.roleId === 'villager').number
+  engine.setNightActionTarget(game, 'wolves', wolfTarget)
+  assert.deepEqual(JSON.parse(JSON.stringify(game)).firstNightSequence, board.firstNightSequence, '新开的提前配号对局应保存新顺序')
+  delete game.firstNightSequence
+  const resumed = JSON.parse(JSON.stringify(game))
+  assert.deepEqual(engine.getNightActionCards(resumed, board).map(card => card.id), legacySequence, '旧版提前配号存档应保留原首夜顺序')
+  assert.equal(resumed.night.wolfTarget, wolfTarget, '读取旧顺序时要保留已记录的动作')
+
+  const guided = engine.makeFirstNightIdentityGame(board)
+  assert.deepEqual(guided.firstNightSequence, board.firstNightSequence, '新开的引导首夜应保存新顺序')
+  delete guided.firstNightSequence
+  guided.seats[0].roleId = 'mirrorGirl'
+  assert.equal(guided.identityAssignment.actionIndex, 0)
+  assert.deepEqual(guided.identityAssignment.selectedSeatNumbers, [])
+  assert.equal(engine.getGuidedFirstNightAction(guided, board).id, 'mirrorGirlSignal', '旧版已登记但尚未推进时应停在原步骤')
+  engine.completeGuidedFirstNightAction(guided, board)
+  assert.equal(engine.getIdentityAssignmentPrompt(guided, board).roleId, 'guard', '完成旧版示意后应继续登记守卫')
+
+  const savedPreview = engine.makeFirstNightIdentityGame(board)
+  delete savedPreview.firstNightSequence
+  savedPreview.identityAssignment.firstNightSequence = board.firstNightSequence.slice()
+  assert.equal(engine.getIdentityAssignmentPrompt(savedPreview, board).roleId, 'guard', '已记录的首夜顺序应随存档保留')
+}
+
 function completeRequiredAction(game, card) {
   if (!card.enabled || card.optional) return
   if (card.kind === 'target') engine.setNightActionTarget(game, card.id, card.targetNumbers[0])
@@ -88,11 +117,6 @@ for (const target of [1, 5, null]) {
   assert.deepEqual(engine.getNightActionCards(game, board).map(card => card.id), ['guard', 'wolves', 'witch', 'hunterStatus', 'mirrorGirlSignal', 'awakenedHiddenWolf', 'mirrorGirl'])
   const guided = engine.makeFirstNightIdentityGame(board)
   assert.equal(engine.getIdentityAssignmentPrompt(guided, board).roleId, 'guard', '首夜先登记守卫')
-  const resumed = engine.makeFirstNightIdentityGame(board)
-  resumed.seats[0].roleId = 'mirrorGirl'
-  resumed.identityAssignment.actionIndex = 1
-  assert.equal(engine.getIdentityAssignmentPrompt(resumed, board).roleId, 'guard', '旧版已开始的首夜应沿用原进度')
-  assert.equal(resumed.identityAssignment.firstNightSequence[0], 'mirrorGirlSignal')
   const hidden = game.seats.find(seat => seat.roleId === 'awakenedHiddenWolf')
   const witch = game.seats.find(seat => seat.roleId === 'witch')
   const expectedSkills = { wolf: '一次性额外爪击', mirrorGirl: '不能重复查验', witch: '没有解药', guard: '被女巫毒出局', hunter: '一并出局', villager: '没有可发动' }
