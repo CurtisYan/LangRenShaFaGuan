@@ -80,7 +80,18 @@ function aliveSeatForRole(game, roleId) { return game.seats.find(seat => seat.al
 function actionValue(game, actionId) { ensureGameState(game); return game.night.actions[actionId] || {} }
 
 function getNightSequence(game, board) {
-  if (game.day === 1 && board.firstNightSequence) return board.firstNightSequence
+  if (game.day === 1 && board.firstNightSequence) {
+    if (!game.firstNightSequence) {
+      const savedSequence = game.identityAssignment && game.identityAssignment.firstNightSequence
+      const boardSequence = board.firstNightSequence
+      // 旧存档没有整局的首夜顺序，保留当时位于首项的魔镜少女登记。
+      const legacySequence = boardSequence.indexOf('mirrorGirlSignal') > 0
+        ? ['mirrorGirlSignal', ...boardSequence.filter(actionId => actionId !== 'mirrorGirlSignal')]
+        : boardSequence
+      game.firstNightSequence = (savedSequence || legacySequence).slice()
+    }
+    return game.firstNightSequence
+  }
   return (board.nightSequence || []).filter(id => {
     if (!board.firstNightSequence) return true
     const mimicked = game.special && game.special.awakenedHiddenWolf && game.special.awakenedHiddenWolf.mimickedRoleId
@@ -141,6 +152,7 @@ function makeGame(board, seatRoles, options = {}) {
     boardId: board.id,
     boardName: board.name,
     ...(board.id === 'custom' ? { boardConfig: JSON.parse(JSON.stringify(board)) } : {}),
+    ...(board.firstNightSequence ? { firstNightSequence: board.firstNightSequence.slice() } : {}),
     identityAssignmentTiming,
     identityAssignment: identitiesKnown ? null : { complete: false, roleCounts: { ...board.roleCounts }, actionIndex: 0, selectedSeatNumbers: [] },
     status: 'playing',
