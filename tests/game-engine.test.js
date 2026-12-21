@@ -85,9 +85,14 @@ for (const target of [1, 5, null]) {
 {
   const board = getBoard('mirrorMystery12')
   const game = engine.makeGame(board, boardRoles(board.id))
-  assert.deepEqual(engine.getNightActionCards(game, board).map(card => card.id), ['mirrorGirlSignal', 'guard', 'wolves', 'witch', 'hunterStatus', 'awakenedHiddenWolf', 'mirrorGirl'])
+  assert.deepEqual(engine.getNightActionCards(game, board).map(card => card.id), ['guard', 'wolves', 'witch', 'hunterStatus', 'mirrorGirlSignal', 'awakenedHiddenWolf', 'mirrorGirl'])
   const guided = engine.makeFirstNightIdentityGame(board)
-  assert.equal(engine.getIdentityAssignmentPrompt(guided, board).closedEyeSignal, true, '首项身份登记必须保持闭眼')
+  assert.equal(engine.getIdentityAssignmentPrompt(guided, board).roleId, 'guard', '首夜先登记守卫')
+  const resumed = engine.makeFirstNightIdentityGame(board)
+  resumed.seats[0].roleId = 'mirrorGirl'
+  resumed.identityAssignment.actionIndex = 1
+  assert.equal(engine.getIdentityAssignmentPrompt(resumed, board).roleId, 'guard', '旧版已开始的首夜应沿用原进度')
+  assert.equal(resumed.identityAssignment.firstNightSequence[0], 'mirrorGirlSignal')
   const hidden = game.seats.find(seat => seat.roleId === 'awakenedHiddenWolf')
   const witch = game.seats.find(seat => seat.roleId === 'witch')
   const expectedSkills = { wolf: '一次性额外爪击', mirrorGirl: '不能重复查验', witch: '没有解药', guard: '被女巫毒出局', hunter: '一并出局', villager: '没有可发动' }
@@ -566,7 +571,7 @@ for (const target of [1, 5, null]) {
   const board = getBoard('mirrorMystery10')
   assert.equal(board.playerCount, 10, '10人镜隐迷踪应创建10个座位')
   assert.deepEqual(board.roleCounts, { wolf: 2, awakenedHiddenWolf: 1, villager: 4, guard: 1, witch: 1, mirrorGirl: 1 }, '10人镜隐迷踪身份配置应与规则一致')
-  assert.deepEqual(board.firstNightSequence, ['mirrorGirlSignal', 'guard', 'wolves', 'witch', 'awakenedHiddenWolf', 'mirrorGirl'], '10人镜隐迷踪首夜不应出现猎人环节')
+  assert.deepEqual(board.firstNightSequence, ['guard', 'wolves', 'witch', 'mirrorGirlSignal', 'awakenedHiddenWolf', 'mirrorGirl'], '10人镜隐迷踪首夜不应出现猎人环节')
   assert.equal(board.dayRules.exposure, 'single', '10人镜隐迷踪应采用单曝吞警徽')
   assert.deepEqual(board.dayRules.selfExposeRoleIds, ['wolf'], '10人镜隐迷踪仅普通狼人可以自曝')
 

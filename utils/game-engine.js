@@ -80,7 +80,10 @@ function aliveSeatForRole(game, roleId) { return game.seats.find(seat => seat.al
 function actionValue(game, actionId) { ensureGameState(game); return game.night.actions[actionId] || {} }
 
 function getNightSequence(game, board) {
-  if (game.day === 1 && board.firstNightSequence) return board.firstNightSequence
+  if (game.day === 1 && board.firstNightSequence) {
+    const state = normalizeIdentityAssignment(game, board)
+    return state ? state.firstNightSequence : board.firstNightSequence
+  }
   return (board.nightSequence || []).filter(id => {
     if (!board.firstNightSequence) return true
     const mimicked = game.special && game.special.awakenedHiddenWolf && game.special.awakenedHiddenWolf.mimickedRoleId
@@ -178,6 +181,15 @@ function normalizeIdentityAssignment(game, board) {
   if (!state.roleCounts) state.roleCounts = { ...board.roleCounts }
   if (!Number.isInteger(state.actionIndex)) state.actionIndex = 0
   if (!Array.isArray(state.selectedSeatNumbers)) state.selectedSeatNumbers = []
+  if (board.firstNightSequence && !state.firstNightSequence) {
+    const sequence = board.firstNightSequence
+    const signalIndex = sequence.indexOf('mirrorGirlSignal')
+    const alreadyStarted = state.actionIndex > 0 || state.selectedSeatNumbers.length > 0
+    // 旧版镜隐迷踪引导进度按旧顺序保存，继续使用原来的首夜顺序。
+    state.firstNightSequence = alreadyStarted && signalIndex > 0
+      ? ['mirrorGirlSignal', ...sequence.filter(actionId => actionId !== 'mirrorGirlSignal')]
+      : sequence.slice()
+  }
   return state
 }
 

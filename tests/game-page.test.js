@@ -235,16 +235,31 @@ assert.equal(page.data.wolfMembers, '1号、2号、3号、4号', '确认完成�
 const mirrorBoard = getBoard('mirrorMystery12')
 app.globalData.game = engine.makeFirstNightIdentityGame(mirrorBoard)
 page.refresh()
+assert.equal(page.data.nightActionCards[0].hostLine, '守卫请睁眼。')
+const mirrorSignalIndex = mirrorBoard.firstNightSequence.indexOf('mirrorGirlSignal')
+while (app.globalData.game.identityAssignment.actionIndex < mirrorSignalIndex) {
+  if (page.data.identityAssignmentPending) {
+    const seats = page.data.identitySeatCards.filter(seat => !seat.assigned).slice(0, page.data.identityRole.required)
+    seats.forEach(seat => page.toggleIdentitySeat({ currentTarget: { dataset: { number: seat.number } } }))
+    page.confirmIdentityRole()
+    continue
+  }
+  const card = page.data.nightActionCards[0]
+  if (engine.requiredNightActionIncomplete(card)) {
+    page.selectNightActionTarget({ currentTarget: { dataset: { actionId: card.id } }, detail: { value: 0 } })
+  }
+  page.completeGuidedNightAction()
+}
 assert.equal(page.data.nightActionCards[0].hostLine, '魔镜少女请保持闭眼，举手示意。')
 assert.equal(page.data.nightActionCards[0].awaitingIdentity, true)
-page.toggleIdentitySeat({ currentTarget: { dataset: { number: 5 } } })
+const mirrorSeatNumber = page.data.identitySeatCards.find(seat => !seat.assigned).number
+page.toggleIdentitySeat({ currentTarget: { dataset: { number: mirrorSeatNumber } } })
 page.confirmIdentityRole()
-assert.equal(page.data.identityRole.name, '守卫', '闭眼示意确认号码后直接进入守卫，不重复出现示意行动页')
-assert.equal(app.globalData.game.identityAssignment.actionIndex, 1)
-assert.equal(page.data.nightActionCards[0].hostLine, '守卫请睁眼。')
+assert.equal(page.data.identityRole.name, '觉醒隐狼', '闭眼示意确认号码后直接进入觉醒隐狼模仿')
+assert.equal(app.globalData.game.identityAssignment.actionIndex, mirrorSignalIndex + 1)
 page.goBackStep()
 assert.equal(page.data.identityRole.name, '魔镜少女', '返回上一步可撤销示意登记及推进')
-assert.equal(app.globalData.game.seats[4].roleId, '')
+assert.equal(app.globalData.game.seats[mirrorSeatNumber - 1].roleId, '')
 
 const nightGame = engine.makeGame(board, roles)
 app.globalData.game = nightGame
